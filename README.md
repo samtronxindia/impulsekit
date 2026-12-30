@@ -2,6 +2,12 @@
 
 A 2D physics engine for iPhone, iPad and Mac, written in pure Swift with no dependencies.
 
+<p align="center">
+  <img src="Docs/demo.gif" width="300" alt="Basketballs thrown in an iPhone app bounce and come to rest, while a graph below draws one ball's height over time">
+</p>
+
+<p align="center"><em>An iPhone app built on ImpulseKit. The graph marks the peak of each bounce next to the height that the ball's bounciness predicts.</em></p>
+
 - **Rigid bodies** with stacking, friction, bounce, sleeping and continuous collision.
 - **Joints and springs**: hinge, rod, spring, string, weld, slider, wheel and drag, plus ready-made ropes, bridges, ragdolls and cars.
 - **A particle liquid** that pushes on the bodies and is pushed back, so things float.
