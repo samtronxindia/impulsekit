@@ -1,0 +1,421 @@
+# ImpulseKit for coding agents
+
+Read this page before you write code that uses ImpulseKit. It lists the whole public API of version 0.1 with its exact names. If a name is not on this page, it does not exist: do not borrow one from Box2D, SpriteKit or Chipmunk.
+
+People can read it too. The [README](README.md) is the gentler start, and [`Examples`](Examples) has three scenes that are also tests.
+
+## Rules that prevent most mistakes
+
+1. Units are meters, kilograms, seconds and radians. **+y is up**, and gravity is `Vec2(0, -9.81)` by default. A screen has y down, so flip y when you draw.
+2. Sizes from 0.1 m to 10 m behave best. Never use points or pixels as meters. Pick a drawing scale, such as 50 points per meter.
+3. Every number is a `Float`. `Vec2` is `SIMD2<Float>`: write `Vec2(1, 2)`, with no labels. Convert to `CGFloat` only when you draw.
+4. Call `world.step(dt)` with the same `dt` every time, such as `1 / 60`. For other frame rates, collect the elapsed time and take whole steps (see "Fixed time step").
+5. Use a `World` from one thread at a time. It is a class and not `Sendable`. In a SwiftUI app, keep it in a `@MainActor` class.
+6. Every shape is convex with at most 8 corners. To make a concave body, give one body several shapes.
+7. Bodies, shapes and joints are ids (`BodyID`, `ShapeID`, `JointID`), not objects. Read and change them through the world: `world.transform(id)`, not `body.position`.
+8. Ids are safe to keep. After the thing is removed, setters do nothing and getters return zero. Ask `world.isValid(id)`.
+9. Place the bodies first and then make the joint. The joint factories take world points and read where the bodies are at that moment.
+10. A shape's friction, bounce and density cannot be changed after `addShape`: remove the shape and add a new one. A body's damping, `gravityScale`, `fixedRotation`, `isBullet` and `userData` are set in its `BodyDef` and have no setters.
+11. Bodies at rest fall asleep, and wake when something touches or changes them. You do not manage this.
+
+## A complete world
+
+```swift
+import ImpulseKit
+
+let world = World()
+
+let ground = world.addBody(BodyDef(type: .fixed))
+world.addShape(ground, .box(width: 20, height: 1, center: Vec2(0, -0.5)))   // top at y = 0
+
+let ball = world.addBody(BodyDef(position: Vec2(0, 5)))
+world.addShape(ball, .circle(radius: 0.5), ShapeDef(density: 1, friction: 0.6, restitution: 0.5))
+
+for _ in 0..<120 { world.step(1 / 60) }        // 2 seconds
+
+let position = world.transform(ball).p         // Vec2: where the body's origin is
+let angle = world.transform(ball).q.angle      // radians, counterclockwise
+```
+
+## The API
+
+Below, `id` stands for a `BodyID` and `joint` for a `JointID`. Results are shown after `->`.
+
+### World
+
+```swift
+let world = World()
+world.gravity                  // Vec2, default (0, -9.81)
+world.substeps                 // Int, default 4. More makes stacks and joints stiffer, and costs time
+world.warmStarting             // Bool, default true
+world.allowSleep               // Bool, default true
+world.continuousCollision      // Bool, default true
+world.multithreaded            // Bool, default true
+world.restitutionThreshold     // Float, m/s. Contacts slower than this do not bounce. Default 1
+world.hitSpeedThreshold        // Float, m/s. Touches faster than this report a .hit event. Default 1
+world.fluid                    // the liquid, see below
+
+world.step(_ dt: Float, trace: StepTrace? = nil)
+
+// Read-only, about the last step
+world.contactEvents            // [ContactEvent]
+world.brokenJoints             // [JointID]: joints that passed their breakForce and were removed
+world.stats                    // StepStats: .total .broadPhase .narrowPhase .solver .continuous .fluid in milliseconds,
+                               // and counts: .bodies .awakeBodies .shapes .contacts .touchingContacts .joints .particles .islands
+```
+
+### Bodies
+
+```swift
+// BodyType: .fixed never moves. .kinematic moves at the velocity you set and is never pushed.
+// .dynamic is moved by forces and collisions.
+var def = BodyDef(type: .dynamic, position: Vec2(0, 1), angle: 0)   // all optional: .dynamic, .zero and 0 by default
+def.linearVelocity = .zero
+def.angularVelocity = 0
+def.linearDamping = 0
+def.angularDamping = 0
+def.gravityScale = 1
+def.fixedRotation = false
+def.allowSleep = true
+def.isBullet = false           // true: swept collision against other moving bodies too
+def.userData = 0               // UInt64, yours to use
+
+world.addBody(def) -> BodyID
+world.removeBody(id)           // also removes its shapes and joints
+world.isValid(id) -> Bool
+
+world.type(id) -> BodyType
+world.transform(id) -> Transform      // .p is the body's origin, .q.angle its angle
+world.center(id) -> Vec2              // center of mass
+world.mass(id) -> Float               // 0 for fixed and kinematic bodies
+world.inertia(id) -> Float
+world.linearVelocity(id) -> Vec2
+world.angularVelocity(id) -> Float
+world.isAwake(id) -> Bool
+world.userData(id) -> UInt64
+world.kineticEnergy() -> Float        // joules, all awake bodies together
+
+world.setType(id, .kinematic)
+world.setTransform(id, position: Vec2(0, 1), angle: 0)   // teleports. To move something, prefer velocities
+world.setLinearVelocity(id, Vec2(1, 0))
+world.setAngularVelocity(id, 2)
+world.applyForce(id, Vec2(0, 10))                        // newtons. Acts during the next step, then clears
+world.applyForce(id, Vec2(0, 10), at: Vec2(0.2, 1))      // at a world point
+world.applyTorque(id, 5)
+world.applyImpulse(id, Vec2(0, 2))                       // changes the velocity at once
+world.applyImpulse(id, Vec2(0, 2), at: Vec2(0.2, 1))
+world.applyAngularImpulse(id, 0.5)
+world.wake(id)
+```
+
+A dynamic body with no shapes weighs 1 kg.
+
+### Shapes
+
+```swift
+var def = ShapeDef(density: 1, friction: 0.6, restitution: 0)   // these are the defaults
+def.isSensor = false           // true: detects overlap but does not push
+def.filter = Filter(category: 1, mask: .max, group: 0)
+def.userData = 0
+
+// Geometry, in the body's own frame
+ConvexShape.circle(radius: 0.5)                                  // optional center: Vec2
+ConvexShape.box(width: 1, height: 2)                             // optional center:, angle:, cornerRadius:
+ConvexShape.capsule(from: Vec2(0, 0), to: Vec2(1, 0), radius: 0.1)
+ConvexShape.segment(from: Vec2(-10, 0), to: Vec2(10, 0))         // a line with no thickness, for fixed ground and walls
+ConvexShape.regularPolygon(sides: 6, radius: 0.5)                // 3 to 8 sides
+ConvexShape.polygon([Vec2(0, 0), Vec2(1, 0), Vec2(0.5, 1)])      // -> ConvexShape?  optional radius:
+
+world.addShape(id, .circle(radius: 0.5), def) -> ShapeID         // the def is optional
+world.removeShape(shape)
+world.isValid(shape) -> Bool
+world.body(of: shape) -> BodyID
+```
+
+- Density is in kg/m², because the world is flat.
+- `polygon` takes any points and returns their convex hull, cut down to 8 corners. It returns nil when the points are nearly on one line. A concave outline does not fail: it loses its dents.
+- When two shapes touch, the friction is the geometric mean of the two and the bounce is the larger of the two.
+- Two shapes collide when each one's `category` is in the other's `mask`. Equal nonzero `group`s override that: positive always collide, negative never.
+
+### Joints
+
+Each factory takes two bodies and world points, and returns a `JointDef` that you can change before adding it.
+
+```swift
+JointDef.hinge(world, a, b, at: Vec2(0, 1))
+JointDef.rod(world, a, b, from: Vec2(0, 1), to: Vec2(2, 1))
+JointDef.spring(world, a, b, from: Vec2(0, 1), to: Vec2(2, 1), hertz: 2, dampingRatio: 0.5)
+JointDef.string(world, a, b, from: Vec2(0, 1), to: Vec2(2, 1), maxLength: 3)     // maxLength is optional: nil means the present distance
+JointDef.weld(world, a, b, at: Vec2(1, 1))
+JointDef.slider(world, a, b, at: Vec2(1, 1), axis: Vec2(1, 0))
+JointDef.wheel(world, chassis, wheel, at: Vec2(1, 0.3), axis: Vec2(0, 1), hertz: 4, dampingRatio: 0.7)
+JointDef.drag(world, ground: ground, b, at: Vec2(1, 1), maxForce: 500)           // pulls b toward a moving target
+
+var def = JointDef.hinge(world, a, b, at: Vec2(0, 1))
+def.enableLimit = true
+def.lowerLimit = -0.5          // radians for a hinge; meters for a rod, string, slider or wheel
+def.upperLimit = 0.5
+def.enableMotor = true
+def.motorSpeed = 2             // rad/s for a hinge or wheel; m/s for a slider
+def.maxMotorForce = 50         // N·m for a hinge or wheel; N for a slider
+def.springHertz = 0            // 0 is rigid
+def.dampingRatio = 0.7
+def.collideConnected = false   // the default: the two bodies do not collide with each other
+def.breakForce = .infinity     // newtons. Past this the joint is removed and listed in world.brokenJoints
+def.userData = 0
+
+world.addJoint(def) -> JointID          // not valid if either body is gone or both are the same
+world.removeJoint(joint)
+world.isValid(joint) -> Bool
+
+world.setTarget(joint, Vec2(2, 3))                                 // drag joints
+world.setMotor(joint, enabled: true, speed: 2, maxForce: 50)
+world.setSpring(joint, hertz: 3, dampingRatio: 0.5)
+world.setLimits(joint, enabled: true, lower: -1, upper: 1)
+world.setLength(joint, 2)                                          // rod, spring, string
+
+world.info(joint) -> JointInfo?         // nil when the joint is gone
+// .kind .bodyA .bodyB
+// .anchorA .anchorB    world points
+// .force               newtons, over the last step
+// .axialForce          rod, spring, string: positive when pulled, negative when squeezed. Zero for other kinds
+// .torque              N·m
+// .value               the present angle, travel or length, by kind
+// .isSpring
+```
+
+`JointInfo.kind` uses these names: `.distance` (rod, spring, string), `.revolute` (hinge), `.prismatic` (slider), `.weld`, `.wheel`, `.mouse` (drag).
+
+### Ready-made assemblies
+
+```swift
+world.addRope(from: Vec2(0, 5), to: Vec2(3, 5), segments: 12) -> Rope       // optional thickness:, anchorA:, anchorB: (bodies to hinge the ends to)
+world.addBridge(from: Vec2(-4, 0), to: Vec2(4, 0), planks: 16, ground: ground) -> Bridge   // optional thickness:
+world.addRagdoll(at: Vec2(0, 2)) -> Ragdoll     // 1.8 m tall, hips at the point. Optional scale:
+world.addCar(at: Vec2(0, 0.8)) -> Car           // 2.5 m long, wheels 0.4 m below the point, faces +x. Optional scale:
+
+rope.bodies, rope.joints
+bridge.planks, bridge.joints
+doll.head, doll.torso, doll.arms, doll.legs, doll.bodies, doll.joints
+car.chassis, car.wheels, car.motorJoints, car.topWheelSpeed, car.torque
+
+car.drive(world, throttle: 1)   // -1 full reverse ... 1 full ahead. 0 lets it roll
+car.brake(world)
+```
+
+The parts of one assembly never collide with each other.
+
+### Liquid
+
+```swift
+world.fluid.config.spacing = 0.1          // meters between particles. Smaller is finer and slower
+world.fluid.config.density = 1            // shapes with a lower density float
+world.fluid.config.viscosity = 0.05       // 0 is thin like water, 1 is thick like honey
+world.fluid.config.surfaceTension = 0.1   // 0...1
+world.fluid.config.maxParticles = 20_000
+
+world.fluid.fill(AABB(lower: Vec2(0, 0), upper: Vec2(2, 1))) -> Int   // how many were added. Optional velocity:, tag:
+world.fluid.addParticle(at: Vec2(1, 2))                               // optional velocity:, tag:
+world.fluid.removeAll()
+world.fluid.removeOutside(AABB(lower: Vec2(-10, -10), upper: Vec2(10, 10)))
+world.fluid.applyRadialImpulse(at: Vec2(1, 0.5), radius: 0.5, strength: 1)   // m/s at the center; negative pulls
+world.fluid.drag(at: Vec2(1, 0.5), radius: 0.3, velocity: Vec2(1, 0))        // stir with a finger
+
+world.fluid.count -> Int
+world.fluid.positions -> UnsafeBufferPointer<Vec2>     // also .velocities, and .tags (UInt8)
+world.fluid.pressure(i) -> Float
+world.fluid.isAsleep -> Bool
+```
+
+- `world.step` moves the liquid. There is nothing else to call.
+- The liquid needs walls. Build a tank from `.segment` or `.box` shapes on a fixed body. `fill` does not look for shapes in the way.
+- `positions`, `velocities` and `tags` are valid until the next step or edit, and their order changes between steps. Read them right after a step and do not keep them.
+
+### Queries, events and drawing
+
+```swift
+world.rayCast(from: Vec2(0, 5), to: Vec2(0, -5)) -> RayHit?     // .shape .point .normal .fraction (0 at the start, 1 at the end). Optional mask:
+world.query(AABB(lower: Vec2(-1, -1), upper: Vec2(1, 1))) { shape in return true }   // return false to stop
+world.body(at: Vec2(0, 1), radius: 0.2) -> BodyID?             // the topmost dynamic body under a finger
+world.explode(at: Vec2(0, 0), radius: 3, impulsePerMeter: 10)
+
+for event in world.contactEvents { }
+// event.kind            .begin .end .hit .sensorBegin .sensorEnd
+// event.shapeA, event.shapeB
+// event.point, event.normal    for .begin and .hit
+// event.speed                  approach speed in m/s, for .hit
+
+world.forEachShape { shape in }          // .id .body .bodyType .geometry .transform .isAwake .isSensor .userData
+world.forEachJoint { joint, info in }    // info is a JointInfo
+world.forEachContact { contact in }      // .shapeA .shapeB .bodyA .bodyB .manifold (.normal, .count, [i].point, [i].normalImpulse)
+world.forEachTreeBox { box, depth, isLeaf in }
+```
+
+### Step recorder
+
+```swift
+let trace = StepTrace()
+world.step(1 / 60, trace: trace)         // recording costs time, so only do it when stepping by hand
+for frame in trace.frames {              // one frame after each phase of the step
+    frame.phase.title                    // "Broad phase", "Substep 1: solve", ...
+    frame.phase.explanation              // one or two plain sentences
+    frame.phase.substep                  // Int?, counted from 0
+    frame.bodies                         // each has .id .transform .center .linearVelocity .angularVelocity
+    frame.contacts                       // [ContactInfo]
+}
+```
+
+### Math
+
+```swift
+Vec2(3, 4)                     // SIMD2<Float>: .x .y .zero, and + - * / as usual
+v.length, v.lengthSquared, v.normalized, v.leftPerp, v.rightPerp
+v.dot(w) -> Float, v.cross(w) -> Float
+
+Rot(0.5)                       // a rotation by an angle in radians: .angle .rotate(v) .unrotate(v)
+Transform(p: Vec2(1, 2), q: Rot(0.5))   // .p .q .apply(local) -> world, .unapply(world) -> local
+AABB(lower: Vec2(0, 0), upper: Vec2(2, 2))   // .center .extents .contains(point) .overlaps(box)
+```
+
+## Recipes
+
+Each of these was compiled and run against version 0.1.
+
+### Fixed time step
+
+```swift
+@MainActor final class Simulation {
+    let world = World()
+    private let dt: Float = 1 / 60
+    private var unspent: Float = 0
+
+    /// Call once per frame with the seconds since the last frame.
+    func advance(by elapsed: Float) {
+        unspent += min(elapsed, 0.25)            // after a long pause, do not try to catch up
+        while unspent >= dt {
+            world.step(dt)
+            unspent -= dt
+        }
+    }
+}
+```
+
+### Draw every shape
+
+```swift
+world.forEachShape { shape in
+    let g = shape.geometry
+    let points = (0..<Int(g.count)).map { shape.transform.apply(g.point($0)) }   // world points
+    switch points.count {
+    case 1: break     // a circle of radius g.radius around points[0]
+    case 2: break     // a line from points[0] to points[1], g.radius thick on each side
+    default: break    // a polygon through points. Its real edge is g.radius outside them
+    }
+}
+```
+
+To the screen, with `scale` points per meter and the world's origin at `origin`:
+`CGPoint(x: origin.x + CGFloat(p.x) * scale, y: origin.y - CGFloat(p.y) * scale)`. The minus flips y.
+
+### Drag a body with a finger
+
+```swift
+var dragJoint: JointID?
+
+// Touch down, at a world point
+if let body = world.body(at: touch, radius: 0.2) {
+    dragJoint = world.addJoint(.drag(world, ground: ground, body, at: touch, maxForce: 500 * world.mass(body)))
+}
+// Touch moved
+if let dragJoint { world.setTarget(dragJoint, touch) }
+// Touch up
+if let dragJoint { world.removeJoint(dragJoint) }
+dragJoint = nil
+```
+
+`ground` is any fixed body.
+
+### Water with something floating
+
+```swift
+let tank = world.addBody(BodyDef(type: .fixed))
+world.addShape(tank, .segment(from: Vec2(0, 0), to: Vec2(2, 0)))      // floor
+world.addShape(tank, .segment(from: Vec2(0, 3), to: Vec2(0, 0)))      // left wall
+world.addShape(tank, .segment(from: Vec2(2, 0), to: Vec2(2, 3)))      // right wall
+
+world.fluid.config.spacing = 0.08
+world.fluid.fill(AABB(lower: Vec2(0, 0), upper: Vec2(2, 1)))
+
+let cork = world.addBody(BodyDef(position: Vec2(1, 1.5)))
+world.addShape(cork, .circle(radius: 0.15), ShapeDef(density: 0.3))   // lighter than the liquid, so it floats
+
+// After each step:
+for p in world.fluid.positions { /* draw a dot at p */ }
+```
+
+### React to hits, and a sensor
+
+```swift
+var zoneDef = ShapeDef()
+zoneDef.isSensor = true
+world.addShape(zone, .box(width: 2, height: 1), zoneDef)
+
+world.step(1 / 60)
+for event in world.contactEvents {
+    switch event.kind {
+    case .hit:
+        let a = world.body(of: event.shapeA), b = world.body(of: event.shapeB)
+        // event.speed is how fast they met, in m/s: use it for the volume of a sound
+    case .sensorBegin: break      // something entered the zone
+    case .sensorEnd: break        // it left
+    case .begin, .end: break      // every touch that started or ended
+    }
+}
+```
+
+### A moving platform
+
+```swift
+let platform = world.addBody(BodyDef(type: .kinematic, position: Vec2(0, 2)))
+world.addShape(platform, .box(width: 2, height: 0.2))
+world.setLinearVelocity(platform, Vec2(1, 0))      // 1 m/s to the right, carrying what stands on it
+```
+
+### One body with several shapes
+
+```swift
+let corner = world.addBody(BodyDef(position: Vec2(0, 2)))
+world.addShape(corner, .box(width: 1, height: 0.2))                             // the foot of an L
+world.addShape(corner, .box(width: 0.2, height: 1, center: Vec2(-0.4, 0.6)))    // its upright
+```
+
+## Mistakes to avoid
+
+- Writing `body.position`, `world.createBody` or `SKPhysicsBody`. Bodies are ids: `world.addBody(BodyDef(...))`, then `world.transform(id).p`.
+- Passing `CGPoint`, `CGFloat` or `Double`. The engine takes `Vec2` and `Float`.
+- Making a box 100 wide because it is 100 points on screen. That box is 100 m wide and will behave badly. Divide by your drawing scale.
+- Setting gravity to `Vec2(0, 9.81)`. Up is positive, so that makes things fall upward.
+- Stepping with the real time since the last frame. Use one constant `dt`.
+- Moving a platform with `setTransform` every frame. Things on it will not be carried. Make it `.kinematic` and set its velocity.
+- Expecting `polygon` to keep a concave outline. It returns the convex hull.
+- Keeping `world.fluid.positions` across a step.
+- Calling into one world from two threads.
+
+## For your own project
+
+If your app uses ImpulseKit, paste these lines into your project's `AGENTS.md`, `CLAUDE.md` or whichever rules file your coding tool reads:
+
+```
+This project uses ImpulseKit, a 2D physics engine in Swift.
+Before writing ImpulseKit code, read its agent guide and use only names that appear there:
+https://raw.githubusercontent.com/samtronxindia/impulsekit/main/AGENTS.md
+Releases after 0.1.0 also carry that file in the package checkout: .build/checkouts/impulsekit/AGENTS.md,
+or in Xcode under DerivedData/<project>/SourcePackages/checkouts/impulsekit/AGENTS.md.
+```
+
+## Working in this repository
+
+- Build and test with `swift test`, or open the folder in Xcode and press Command-U.
+- The engine is in `Sources/ImpulseKit`, and the README has a map of its files. Its tests are in `Tests/ImpulseKitTests`. The examples in `Examples` are a test target too.
+- The package has no dependencies.
+- The tests check the physics against theory where there is a formula for it.

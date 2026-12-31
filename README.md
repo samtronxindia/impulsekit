@@ -72,6 +72,22 @@ struct GameView: View {
 
 This takes one step per displayed frame, which is right at 60 Hz. For other refresh rates and for slow motion, collect the elapsed time and take whole steps from it.
 
+## Examples
+
+[`Examples`](Examples) has three small scenes to copy from: a stack of boxes, a bridge with a load on it, and a car that drives and brakes. Each one is also a test, so it is run with the others and keeps working.
+
+## With an AI coding agent
+
+A coding agent has not seen ImpulseKit before, so it will guess at names. [`AGENTS.md`](AGENTS.md) is one page with the whole public API and the rules that prevent the usual mistakes. To make your agent read it, paste these lines into your project's `AGENTS.md`, `CLAUDE.md` or whichever rules file your coding tool reads:
+
+```
+This project uses ImpulseKit, a 2D physics engine in Swift.
+Before writing ImpulseKit code, read its agent guide and use only names that appear there:
+https://raw.githubusercontent.com/samtronxindia/impulsekit/main/AGENTS.md
+Releases after 0.1.0 also carry that file in the package checkout: .build/checkouts/impulsekit/AGENTS.md,
+or in Xcode under DerivedData/<project>/SourcePackages/checkouts/impulsekit/AGENTS.md.
+```
+
 ## Good to know
 
 - **Units** are meters, kilograms, seconds and radians, with +y up. Sizes from 0.1 to 10 m behave best.
@@ -116,12 +132,13 @@ This takes one step per displayed frame, which is right at 60 Hz. For other refr
 
 Open the folder in Xcode, choose My Mac or a simulator, and press Command-U. Or run `swift test` in the folder.
 
-The tests check the physics against theory where there is a formula for it, with numbers.
+The tests check the physics against theory where there is a formula for it, with numbers. The three examples in `Examples` run with them.
 
 ## What has been checked
 
 - This source has been built with Xcode and runs inside a game on an iPhone.
-- All 128 tests pass in Xcode 27.3 on a Mac with Apple silicon, with Swift 6.4 (December 30, 2026). That is 111 test functions, some of them run with several inputs.
+- All 128 engine tests pass in Xcode 27.3 on a Mac with Apple silicon, with Swift 6.4 (December 30, 2026). That is 111 test functions, some of them run with several inputs.
+- The three examples and the code in `AGENTS.md` compile and pass in a WebAssembly build of Swift 6.4. They have not yet been run in Xcode.
 - Speed has not been measured on an iPad or a Mac.
 
 ## Limits

@@ -8,5 +8,7 @@ let package = Package(
     targets: [
         .target(name: "ImpulseKit"),
         .testTarget(name: "ImpulseKitTests", dependencies: ["ImpulseKit"]),
+        // Small scenes to copy from. Each one is also a test, so they keep working.
+        .testTarget(name: "ImpulseKitExamples", dependencies: ["ImpulseKit"], path: "Examples", exclude: ["README.md"]),
     ]
 )

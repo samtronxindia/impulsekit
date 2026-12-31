@@ -2,6 +2,15 @@
 
 Newest first.
 
+## 0.1.1, 2026-12-30
+
+No change to the engine.
+
+- `Examples`: a stack of boxes, a bridge and a car to copy from. Each one is also a test.
+- `AGENTS.md`: the whole public API on one page, for AI coding agents and the people who use them.
+- `.spi.yml`, so that the Swift Package Index builds and hosts the documentation.
+- Checked: the examples and the code in `AGENTS.md` compile and pass in a WebAssembly build of Swift 6.4. Not checked: Xcode.
+
 ## 0.1.0, 2026-12-30
 
 First public release.
