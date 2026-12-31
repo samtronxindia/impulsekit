@@ -76,6 +76,16 @@ This takes one step per displayed frame, which is right at 60 Hz. For other refr
 
 [`Examples`](Examples) has three small scenes to copy from: a stack of boxes, a bridge with a load on it, and a car that drives and brakes. Each one is also a test, so it is run with the others and keeps working.
 
+## A sample app
+
+[`Samples/SwiftUI`](Samples/SwiftUI) is a small iPhone and iPad app to open in Xcode and run. It draws every kind of shape, the joints and the liquid with SwiftUI's `Canvas`, steps the world with a fixed time step at 60 or 120 Hz, and lets a finger drag bodies and drop new ones. Its files are short and meant to be copied from.
+
+## Benchmark
+
+The package has a second library, `ImpulseKitBenchmarks`, that times the engine on your own device: a pyramid of 300 boxes, 300 and 1,000 shapes in a turning drum, a liquid with rigid bodies in it, and 30 ragdolls, each at 60 and 120 steps per second. The report gives milliseconds per step, in total and for each phase of the step.
+
+The sample app has a screen that runs it and copies the result. [`Benchmarks`](Benchmarks) says what the scenes are, how to run them in your own code, and how to read the numbers. No device has been timed with this version yet.
+
 ## With an AI coding agent
 
 A coding agent has not seen ImpulseKit before, so it will guess at names. [`AGENTS.md`](AGENTS.md) is one page with the whole public API and the rules that prevent the usual mistakes. To make your agent read it, paste these lines into your project's `AGENTS.md`, `CLAUDE.md` or whichever rules file your coding tool reads:
@@ -132,14 +142,15 @@ or in Xcode under DerivedData/<project>/SourcePackages/checkouts/impulsekit/AGEN
 
 Open the folder in Xcode, choose My Mac or a simulator, and press Command-U. Or run `swift test` in the folder.
 
-The tests check the physics against theory where there is a formula for it, with numbers. The three examples in `Examples` run with them.
+The tests check the physics against theory where there is a formula for it, with numbers. The three examples in `Examples` run with them, and so do the tests of the benchmark's scenes.
 
 ## What has been checked
 
 - This source has been built with Xcode and runs inside a game on an iPhone.
 - All 128 engine tests pass in Xcode 27.3 on a Mac with Apple silicon, with Swift 6.4 (December 30, 2026). That is 111 test functions, some of them run with several inputs.
 - The three examples and the code in `AGENTS.md` compile and pass in a WebAssembly build of Swift 6.4. They have not yet been run in Xcode.
-- Speed has not been measured on an iPad or a Mac.
+- The benchmark library, its tests and the SwiftUI sample compile and run in a WebAssembly build of Swift 6.4, the sample in a browser stand-in for SwiftUI. They have not yet been built with Xcode or run on an iPhone.
+- Speed has not been measured on a device yet. The benchmark is there to do it.
 
 ## Limits
 

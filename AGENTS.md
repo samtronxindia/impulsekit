@@ -2,7 +2,7 @@
 
 Read this page before you write code that uses ImpulseKit. It lists the whole public API of version 0.1 with its exact names. If a name is not on this page, it does not exist: do not borrow one from Box2D, SpriteKit or Chipmunk.
 
-People can read it too. The [README](README.md) is the gentler start, and [`Examples`](Examples) has three scenes that are also tests.
+People can read it too. The [README](README.md) is the gentler start, [`Examples`](Examples) has three scenes that are also tests, and [`Samples/SwiftUI`](Samples/SwiftUI) is a whole app that draws a world and lets a finger drag bodies.
 
 ## Rules that prevent most mistakes
 
@@ -277,6 +277,31 @@ Transform(p: Vec2(1, 2), q: Rot(0.5))   // .p .q .apply(local) -> world, .unappl
 AABB(lower: Vec2(0, 0), upper: Vec2(2, 2))   // .center .extents .contains(point) .overlaps(box)
 ```
 
+### Timing the engine
+
+This is a second library in the same package, `ImpulseKitBenchmarks`. Add that product to the target and `import ImpulseKitBenchmarks`. Nothing else needs it.
+
+```swift
+BenchmarkScene.allCases        // .pyramid .tumbler .bigTumbler .liquid .ragdolls, each with .title and .detail
+scene.makeWorld() -> World     // the scene, ready to step. Sleeping is off in all of them
+
+BenchmarkRun(scene: .tumbler, hertz: 60, substeps: 4)      // hertz and substeps are optional: 60 and 4
+run.label                      // "60 Hz, 4 substeps"
+run.frameMilliseconds          // 16.7 at 60 Hz
+
+Benchmark.standardRuns         // [BenchmarkRun]: every scene at 60 Hz, at 120 Hz, and at 120 Hz with 2 substeps
+Benchmark.run(run) -> BenchmarkResult      // blocks for a few seconds. Optional multithreaded:, warmUp:, seconds:
+Benchmark.report(results, device: "iPhone 17") -> String   // plain text with aligned columns
+Benchmark.isOptimizedBuild     // false in a Debug build, whose numbers mean nothing
+
+result.run, result.steps, result.multithreaded
+result.mean                    // StepStats: mean milliseconds per step, .total and by phase
+result.worst                   // the slowest step, in milliseconds
+result.frameShare              // mean.total as a share of one frame: 0.25 is a quarter
+```
+
+Call `Benchmark.run` off the main thread, and time a Release build only.
+
 ## Recipes
 
 Each of these was compiled and run against version 0.1.
@@ -417,5 +442,6 @@ or in Xcode under DerivedData/<project>/SourcePackages/checkouts/impulsekit/AGEN
 
 - Build and test with `swift test`, or open the folder in Xcode and press Command-U.
 - The engine is in `Sources/ImpulseKit`, and the README has a map of its files. Its tests are in `Tests/ImpulseKitTests`. The examples in `Examples` are a test target too.
+- `Benchmarks` is the library `ImpulseKitBenchmarks`, with its tests in `Tests/ImpulseKitBenchmarksTests`. `Samples/SwiftUI` is an Xcode project that uses the package from two folders up. It is not part of the package.
 - The package has no dependencies.
 - The tests check the physics against theory where there is a formula for it.

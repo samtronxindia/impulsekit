@@ -2,6 +2,14 @@
 
 Newest first.
 
+## 0.1.2, 2026-12-31
+
+No change to the engine.
+
+- `ImpulseKitBenchmarks`, a second library in the package, times the engine on your own device. Five scenes: a pyramid of 300 boxes, 300 and 1,000 shapes in a turning drum, a liquid with rigid bodies in it, and 30 ragdolls. Each runs at 60 Hz, at 120 Hz, and at 120 Hz with 2 substeps. The report gives milliseconds per step in total and for each phase. See `Benchmarks`.
+- `Samples/SwiftUI`: an iPhone and iPad app to open in Xcode. It draws every kind of shape, the joints and the liquid with SwiftUI's `Canvas`, uses a fixed time step at 60 or 120 Hz, lets a finger drag bodies and drop new ones, and has a screen that runs the benchmark and copies the result.
+- Checked in a WebAssembly build of Swift 6.4: the benchmark's tests pass with the engine's and the examples', and the sample runs in a browser stand-in for SwiftUI, a full benchmark run included. Not checked: Xcode and an iPhone. No device has been timed yet.
+
 ## 0.1.1, 2026-12-30
 
 No change to the engine.
