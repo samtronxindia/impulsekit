@@ -49,4 +49,5 @@ Use your own device name and the bundle identifier you built with. In Xcode the 
 
 ## What has been checked
 
-The app has been built with a WebAssembly build of Swift 6.4 and run in a browser stand-in for SwiftUI: the scene, dragging, dropping shapes, both step rates and a full benchmark run. It has not yet been built with Xcode or run on an iPhone.
+- Built with Xcode 27.3, Release, with no change to the code, and run on an iPhone 15 Pro Max with iOS 27.3.1 (December 31, 2026): the Playground came up, and the benchmark ran from the `-benchmark` argument.
+- Dragging a body, dropping shapes and the 60 Hz / 120 Hz switch have been tried in a browser stand-in for SwiftUI, from a WebAssembly build of Swift 6.4. On the iPhone they have not yet been tried by hand.

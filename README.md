@@ -84,7 +84,9 @@ This takes one step per displayed frame, which is right at 60 Hz. For other refr
 
 The package has a second library, `ImpulseKitBenchmarks`, that times the engine on your own device: a pyramid of 300 boxes, 300 and 1,000 shapes in a turning drum, a liquid with rigid bodies in it, and 30 ragdolls, each at 60 and 120 steps per second. The report gives milliseconds per step, in total and for each phase of the step.
 
-The sample app has a screen that runs it and copies the result. [`Benchmarks`](Benchmarks) says what the scenes are, how to run them in your own code, and how to read the numbers. No device has been timed with this version yet.
+The sample app has a screen that runs it and copies the result. [`Benchmarks`](Benchmarks) says what the scenes are, how to run them in your own code, and how to read the numbers.
+
+On an iPhone 15 Pro Max, with the default settings, a step takes about 0.6 ms with 300 bodies, 2.5 ms with 1,000 moving shapes, and 1.4 ms with 1,953 liquid particles and 100 bodies in them. A frame at 60 Hz has 16.7 ms. The [results](Benchmarks/README.md#results) have every run and every phase.
 
 ## With an AI coding agent
 
@@ -148,9 +150,10 @@ The tests check the physics against theory where there is a formula for it, with
 
 - This source has been built with Xcode and runs inside a game on an iPhone.
 - All 128 engine tests pass in Xcode 27.3 on a Mac with Apple silicon, with Swift 6.4 (December 30, 2026). That is 111 test functions, some of them run with several inputs.
-- The three examples and the code in `AGENTS.md` compile and pass in a WebAssembly build of Swift 6.4. They have not yet been run in Xcode.
-- The benchmark library, its tests and the SwiftUI sample compile and run in a WebAssembly build of Swift 6.4, the sample in a browser stand-in for SwiftUI. They have not yet been built with Xcode or run on an iPhone.
-- Speed has not been measured on a device yet. The benchmark is there to do it.
+- All 124 test functions pass with `swift test` on the same Mac (December 31, 2026): the engine's 111, the three examples and the benchmark's 10.
+- The code in `AGENTS.md` compiles and passes in a WebAssembly build of Swift 6.4. It has not yet been run in Xcode.
+- The SwiftUI sample builds with Xcode 27.3 and runs on an iPhone 15 Pro Max. Dragging, dropping shapes and its step-rate switch have only been tried in a browser stand-in for SwiftUI.
+- Speed has been measured on one device, an iPhone 15 Pro Max. It has not been measured on an iPad or a Mac.
 
 ## Limits
 

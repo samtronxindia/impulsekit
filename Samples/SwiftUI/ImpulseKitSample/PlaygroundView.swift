@@ -40,22 +40,25 @@ struct PlaygroundView: View {
     }
 
     private var controls: some View {
-        HStack(spacing: 16) {
+        HStack(spacing: 12) {
+            // `fixedSize` keeps each label on one line. The picker gives up width instead.
             Button(isPaused ? "Play" : "Pause", systemImage: isPaused ? "play.fill" : "pause.fill") {
                 isPaused.toggle()
                 simulation.isPaused = isPaused
             }
+            .fixedSize()
             Button("Reset", systemImage: "arrow.counterclockwise") {
                 simulation.reset()
             }
-            Spacer()
+            .fixedSize()
+            Spacer(minLength: 0)
             // 120 steps per second is twice the work of 60. On a 120 Hz screen it is also twice as smooth.
             Picker("Steps per second", selection: $stepsPerSecond) {
                 Text("60 Hz").tag(60)
                 Text("120 Hz").tag(120)
             }
             .pickerStyle(.segmented)
-            .frame(width: 150)
+            .frame(maxWidth: 150)
         }
         .padding(.horizontal)
         .padding(.vertical, 10)

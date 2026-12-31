@@ -78,9 +78,30 @@ The contact and joint solver runs on one core. The narrow phase, the box updates
 
 ## Results
 
-No device has been timed with this version yet. Numbers will be listed here with the device, the system version and the commit they were measured on.
+### iPhone 15 Pro Max
+
+`iPhone16,2`, iOS 27.3.1, 6 cores. Release build from Xcode 27.3, commit `77390cc`, December 31, 2026. Mean milliseconds per step, and that as a share of one frame at the rate.
+
+| Scene | 60 Hz, 4 substeps | 120 Hz, 4 substeps | 120 Hz, 2 substeps |
+| --- | --- | --- | --- |
+| Pyramid: 300 boxes at rest | 0.58 ms, 3.5% | 0.57 ms, 6.8% | 0.32 ms, 3.8% |
+| Tumbler: 300 moving shapes | 0.64 ms, 3.9% | 0.49 ms, 5.9% | 0.38 ms, 4.5% |
+| Big tumbler: 1,000 moving shapes | 2.48 ms, 14.9% | 1.63 ms, 19.6% | 1.38 ms, 16.6% |
+| Liquid and bodies: 1,953 particles, 100 bodies | 1.37 ms, 8.2% | 1.28 ms, 15.3% | 1.26 ms, 15.1% |
+| Ragdolls: 300 bodies, 270 hinges | 0.19 ms, 1.1% | 0.16 ms, 1.9% | 0.11 ms, 1.3% |
+
+The slowest single step in any run took 2.97 ms (big tumbler at 60 Hz). At 120 Hz the slowest took 2.76 ms (pyramid with 4 substeps), a third of that frame.
+
+What the phases show:
+
+- **A pile at rest is all solver.** Of the pyramid's 0.58 ms, 0.53 ms is the contact solver. With half the substeps it takes a little over half the time: 0.32 ms against 0.57 ms at 120 Hz.
+- **A thousand moving shapes spread the time out.** At 60 Hz: broad phase 0.80 ms, narrow phase 0.19 ms, solver 0.87 ms, continuous collision 0.62 ms.
+- **The liquid costs the same per step whatever the substeps.** It took 1.2 to 1.3 ms of its scene in all three runs. So at 120 Hz it takes about twice the time per second that it takes at 60 Hz, and fewer substeps do not make it cheaper.
+
+This is one phone and one report. The whole report, with every phase and the slowest step of every run, is in [`Results/iPhone16,2.txt`](Results/iPhone16,2.txt). Drawing is not in these numbers.
 
 ## What has been checked
 
 - Tests in `Tests/ImpulseKitBenchmarksTests` check that every scene holds what it says and still behaves after a few seconds: the pyramid stays up, nothing leaves the drums, the liquid stays in its tank and keeps moving, no hinge breaks. They also check that the phases of a step add up to its total.
 - The tests do not check speed, which depends on the machine.
+- The tests pass with `swift test` on a Mac and in a WebAssembly build of Swift 6.4.
