@@ -75,6 +75,8 @@ public final class World {
     public internal(set) var contactEvents: [ContactEvent] = []
     public internal(set) var brokenJoints: [JointID] = []
     public let fluid = ParticleFluid()
+    /// Air, planets, and the forces of flight: drag, wings, thrusters. Off until used.
+    public let flight = Flight()
 
     let bodies = Buffer<Body>()
     let shapes = Buffer<Shape>()
@@ -100,7 +102,7 @@ public final class World {
     var pendingEvents: [ContactEvent] = []
     var isStepping = false
 
-    public init() {}
+    public init() { flight.world = self }
 
     // MARK: Drawing
 

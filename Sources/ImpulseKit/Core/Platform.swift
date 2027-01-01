@@ -34,12 +34,26 @@ func parallelFor(_ count: Int, grain: Int, enabled: Bool, _ body: (Range<Int>) -
     if enabled && count >= 2 * grain {
         let chunks = min((count + grain - 1) / grain, 16)
         let size = (count + chunks - 1) / chunks
-        DispatchQueue.concurrentPerform(iterations: chunks) { i in
-            let lo = i * size, hi = min(count, lo + size)
-            if lo < hi { body(lo..<hi) }
+        // `body` goes to other threads, and stays alive until `concurrentPerform` returns.
+        withoutActuallyEscaping(body) { body in
+            let work = ParallelWork(run: body)
+            DispatchQueue.concurrentPerform(iterations: chunks) { i in
+                let lo = i * size, hi = min(count, lo + size)
+                if lo < hi { work.run(lo..<hi) }
+            }
         }
         return
     }
     #endif
     if count > 0 { body(0..<count) }
 }
+
+#if canImport(Dispatch)
+/// The loop body of `parallelFor` on its way to other threads.
+///
+/// The compiler cannot see that this is safe, so it is said here: by the rule above, each chunk
+/// writes only to the slots of its own range, and whatever else the chunks touch they only read.
+private struct ParallelWork: @unchecked Sendable {
+    let run: (Range<Int>) -> Void
+}
+#endif

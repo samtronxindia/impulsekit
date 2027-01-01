@@ -126,11 +126,17 @@ extension World {
     private func integrateVelocities(_ ctx: StepContext) {
         let b = bodies.ptr, awake = awakeBodies.ptr, h = ctx.h
         let maxSpin = K.maxRotationPerSubstep * ctx.invH
+        // Thrust, lift and drag depend on the velocities as they are now, so they go first and
+        // once per substep. A world that does not fly skips both of these.
+        if flight.hasParts { flight.applyParts(self, h) }
+        let hasPlanets = !flight.planets.isEmpty
         for i in 0..<awakeBodies.count {
             let body = b + Int(awake[i])
             if body.pointee.type != .dynamic { continue }
             var v = body.pointee.linearVelocity, w = body.pointee.angularVelocity
-            v += h * (body.pointee.gravityScale * ctx.gravity + body.pointee.invMass * body.pointee.force)
+            var gravity = ctx.gravity
+            if hasPlanets { gravity += flight.planetGravity(at: body.pointee.center) }
+            v += h * (body.pointee.gravityScale * gravity + body.pointee.invMass * body.pointee.force)
             w += h * body.pointee.invInertia * body.pointee.torque
             // Damping solved implicitly, dv/dt = -c·v: stable for any c.
             v *= 1 / (1 + h * body.pointee.linearDamping)

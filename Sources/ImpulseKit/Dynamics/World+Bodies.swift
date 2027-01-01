@@ -235,12 +235,27 @@ extension World {
 
     // MARK: Mass
 
-    /// Sums the shapes' masses. The center of mass moves, the body's origin does not.
-    ///
-    /// A dynamic body without any mass gets 1 kg, so that it still falls and can be pushed.
+    /// Works out the body's mass from its shapes and its fuel. The center of mass moves, the
+    /// body's origin does not.
     func updateMass(_ i: Int32) {
         let b = bodies.ptr + Int(i)
         let origin = b.pointee.transform.p, oldCenter = b.pointee.center
+        let m = massData(i)
+        setMass(i, m.mass, m.inertia)
+        b.pointee.localCenter = m.center
+        b.pointee.center = origin + b.pointee.q.rotate(m.center)
+        b.pointee.center0 = b.pointee.center
+        // The same motion, as seen from the new center.
+        b.pointee.linearVelocity += cross(b.pointee.angularVelocity, b.pointee.center - oldCenter)
+        updateExtents(i)
+    }
+
+    /// Sums the shapes' masses and adds the fuel. The center is in the body's frame, and the
+    /// inertia is about it.
+    ///
+    /// A dynamic body without any mass gets 1 kg, so that it still falls and can be pushed.
+    func massData(_ i: Int32) -> MassData {
+        let b = bodies.ptr + Int(i)
         var mass: Float = 0, inertia: Float = 0, weighted = Vec2.zero
         if b.pointee.type == .dynamic {
             var s = b.pointee.shapeHead
@@ -258,16 +273,22 @@ extension World {
         let local = mass > 0 ? weighted / mass : .zero
         inertia = max(0, inertia - mass * local.lengthSquared) // And back to the center of mass.
         if mass <= 0 && b.pointee.type == .dynamic { mass = 1 }
+        let dry = MassData(mass: mass, center: local, inertia: inertia)
+        guard b.pointee.fuel > 0, b.pointee.type == .dynamic else { return dry }
+        return dry.adding(fuel: b.pointee.fuel, at: b.pointee.fuelPoint)
+    }
+
+    func setMass(_ i: Int32, _ mass: Float, _ inertia: Float) {
+        let b = bodies.ptr + Int(i)
         b.pointee.mass = mass
         b.pointee.inertia = inertia
         b.pointee.invMass = mass > 0 ? 1 / mass : 0
         b.pointee.invInertia = inertia > 0 && !b.pointee.fixedRotation ? 1 / inertia : 0
-        b.pointee.localCenter = local
-        b.pointee.center = origin + b.pointee.q.rotate(local)
-        b.pointee.center0 = b.pointee.center
-        // The same motion, as seen from the new center.
-        b.pointee.linearVelocity += cross(b.pointee.angularVelocity, b.pointee.center - oldCenter)
+    }
 
+    /// Measures how near and how far the surface is from the center of mass.
+    func updateExtents(_ i: Int32) {
+        let b = bodies.ptr + Int(i), local = b.pointee.localCenter
         var near = Float.infinity, far: Float = 0
         var s = b.pointee.shapeHead
         while s != K.nullIndex {

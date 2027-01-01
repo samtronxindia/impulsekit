@@ -2,6 +2,19 @@
 
 Newest first.
 
+## 0.2.0, 2027-01-01
+
+Flight. Also covers 0.1.1 and 0.1.2 below, which were never released on their own.
+
+- `world.flight`: air and wind, drag, the lift of a spinning ball, wings with stall and control surfaces, propellers, rocket engines with gimbal and fuel, planets with gravity toward a point, and orbits. Off until used: a world that does not fly steps as before.
+- `world.predictPath`: where a thrown body will go, with drag and spin, for aiming lines.
+- `airDragged`, the drag formula that bodies and predictions share, is public.
+- The parallel loop compiles without a warning under complete concurrency checking.
+- `Examples/Flight.swift`: a thrown ball with its predicted path, and a rocket. README and `AGENTS.md` have a Flight section.
+- Nothing was removed or renamed.
+- Checked: In a WebAssembly build of Swift, all 214 test functions pass (the engine's 199, five examples and the benchmark's 10), and so does every line of the Flight section in `AGENTS.md`. Flight also runs in an iPhone app.
+- Not checked: this package with flight in Xcode. The benchmark was not timed again.
+
 ## 0.1.2, 2026-12-31
 
 No change to the engine.

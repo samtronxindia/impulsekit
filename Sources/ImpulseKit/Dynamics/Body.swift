@@ -50,6 +50,10 @@ struct Body {
     var isBullet = false
     var generation: UInt32 = 0
     var userData: UInt64 = 0
+    /// Fuel on board, kg. Counts toward `mass` and `inertia`; thrusters use it up (`Flight/Thruster.swift`).
+    var fuel: Float = 0
+    /// Where the fuel sits, in the body's frame. Nil: spread evenly through the body.
+    var fuelPoint: Vec2?
 
     /// Body origin and rotation: what shapes are placed with.
     @inline(__always) var transform: Transform { Transform(p: center - q.rotate(localCenter), q: q) }

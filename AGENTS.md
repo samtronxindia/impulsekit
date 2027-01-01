@@ -1,8 +1,8 @@
 # ImpulseKit for coding agents
 
-Read this page before you write code that uses ImpulseKit. It lists the whole public API of version 0.1 with its exact names. If a name is not on this page, it does not exist: do not borrow one from Box2D, SpriteKit or Chipmunk.
+Read this page before you write code that uses ImpulseKit. It lists the public API of version 0.2 with its exact names. If a name is not on this page, it does not exist: do not borrow one from Box2D, SpriteKit or Chipmunk.
 
-People can read it too. The [README](README.md) is the gentler start, [`Examples`](Examples) has three scenes that are also tests, and [`Samples/SwiftUI`](Samples/SwiftUI) is a whole app that draws a world and lets a finger drag bodies.
+People can read it too. The [README](README.md) is the gentler start, [`Examples`](Examples) has scenes that are also tests, and [`Samples/SwiftUI`](Samples/SwiftUI) is a whole app that draws a world and lets a finger drag bodies.
 
 ## Rules that prevent most mistakes
 
@@ -54,6 +54,7 @@ world.multithreaded            // Bool, default true
 world.restitutionThreshold     // Float, m/s. Contacts slower than this do not bounce. Default 1
 world.hitSpeedThreshold        // Float, m/s. Touches faster than this report a .hit event. Default 1
 world.fluid                    // the liquid, see below
+world.flight                   // air, wings, rockets and planets, see below
 
 world.step(_ dt: Float, trace: StepTrace? = nil)
 
@@ -231,6 +232,96 @@ world.fluid.isAsleep -> Bool
 - The liquid needs walls. Build a tank from `.segment` or `.box` shapes on a fixed body. `fill` does not look for shapes in the way.
 - `positions`, `velocities` and `tags` are valid until the next step or edit, and their order changes between steps. Read them right after a step and do not keep them.
 
+### Flight
+
+Everything is on `world.flight`, and off until used. `plane`, `rocket` and `ball` below are `BodyID`s. Positions and directions on a body are in the body's own frame. Angles are radians, counterclockwise.
+
+```swift
+// The air. A vacuum until you set it
+world.flight.air = .earth                                      // 1.225 kg/m³. Also .vacuum
+world.flight.air = Air(density: 1.225, scaleHeight: 8500, wind: Vec2(5, 0))   // all optional. scaleHeight 0: the same at every height
+world.flight.groundLevel = 0                                   // altitude is measured from this y when there are no planets
+
+// Drag: a body feels no air until it has a drag area (drag coefficient × frontal area, m²)
+world.flight.setDrag(ball, area: Flight.ballDragArea(radius: 0.11))      // optional center: behind the center of mass, it points the body into the wind. area: nil takes it off
+world.flight.dragArea(of: ball) -> Float
+world.flight.setSpinLift(ball, radius: 0.11)                   // a spinning ball curves. radius: nil takes it off
+world.flight.spinLiftRadius(of: ball) -> Float
+Flight.ballDragArea(radius: 0.11, coefficient: 0.47) -> Float  // the coefficient is optional
+Flight.terminalSpeed(mass: 0.4, dragArea: 0.018) -> Float      // optional density:, gravity:
+Flight.spinLiftCoefficient(0.2) -> Float
+
+// Wings. A plane that flies to the right has its nose at +x
+let wing = world.flight.addWing(plane, Flight.Wing(position: Vec2(0.2, 0), angle: 0.03, area: 16))   // -> Flight.WingID. Optional airfoil:, controlEffect:
+let foil = Flight.Airfoil(aspectRatio: 7, stallAngle: 0.27, zeroLiftAngle: 0, profileDrag: 0.01, efficiency: 0.8)   // these are the defaults
+foil.maxLift, foil.liftSlope
+foil.coefficients(at: 0.1)                                     // .lift .drag .isStalled. Flight.Wing has the same method, with an optional deflection:
+world.flight.setDeflection(wing, -0.1)                         // elevator or flap. On a tail, negative raises the nose
+world.flight.deflection(wing) -> Float
+world.flight.wing(wing) -> Flight.Wing?
+world.flight.wingState(wing)                                   // .angleOfAttack .liftCoefficient .dragCoefficient .isStalled .airspeed .lift .drag
+world.flight.removeWing(wing)
+
+// Propellers. They need air, and pull less as the plane gets faster
+let prop = world.flight.addPropeller(plane, Flight.Propeller(position: Vec2(2, 0), staticThrust: 3000, topSpeed: 70))   // -> Flight.PropellerID. Optional angle:
+world.flight.setThrottle(prop, 0.6)                            // 0...1
+world.flight.throttle(prop) -> Float
+world.flight.removePropeller(prop)
+
+// Rocket engines and fuel
+let engine = world.flight.addThruster(rocket, Flight.Thruster(position: Vec2(0, -2), maxThrust: 6000, exhaustSpeed: 100, maxGimbal: 0.1))   // -> Flight.ThrusterID
+// Optional: position:, direction: (default +y: which way it pushes the body), exhaustSpeed: (default infinity: burns no fuel), maxGimbal: (default 0)
+world.flight.setThrottle(engine, 1)
+world.flight.throttle(engine) -> Float
+world.flight.setGimbal(engine, 0.05)
+world.flight.gimbal(engine) -> Float
+world.flight.thrust(engine) -> Vec2                            // newtons, world axes
+world.flight.setFuel(rocket, 200)                              // kilograms. Counts as mass and burns away. Optional at: where the tank sits
+world.flight.fuel(rocket) -> Float
+world.flight.removeThruster(engine)
+Flight.deltaV(exhaustSpeed: 100, fullMass: 300, emptyMass: 100) -> Float
+
+world.flight.isValid(wing) -> Bool                             // also for propellers and thrusters
+
+// Planets. They pull on every dynamic body, on top of world.gravity
+world.gravity = .zero
+let planet = Flight.Planet(radius: 900)                        // optional center:, surfaceGravity: (default 9.81)
+world.flight.planets = [planet]                                // gravity only: add the ground as a shape yourself
+planet.mu, planet.gravity(at: p), planet.altitude(at: p)
+planet.circularSpeed(atRadius: r), planet.escapeSpeed(atRadius: r), planet.period(atRadius: r)   // r from the center
+
+// Orbits: where a path leads with the engine off
+let orbit = Flight.Orbit(around: planet, position: world.center(rocket), velocity: world.linearVelocity(rocket))
+orbit.apoapsisHeight, orbit.periapsisHeight                    // above the ground. .apoapsis and .periapsis are from the center
+orbit.period, orbit.timeToApoapsis, orbit.timeToPeriapsis, orbit.eccentricity, orbit.semiMajorAxis
+orbit.isClosed, orbit.hitsGround                               // Bool
+orbit.periapsisPoint, orbit.apoapsisPoint                      // Vec2, and Vec2? (nil on an escape path)
+orbit.points(128) -> [Vec2]                                    // to draw it. Optional maxRadius:
+Flight.Orbit.circularSpeed(around: planet, height: 100) -> Float
+Flight.Orbit.transfer(around: planet, fromHeight: 100, toHeight: 300)   // .firstBurn .secondBurn .duration .deltaV
+
+// What a point or a body feels
+world.flight.gravity(at: p) -> Vec2
+world.flight.altitude(at: p) -> Float
+world.flight.up(at: p) -> Vec2
+world.flight.airDensity(at: p) -> Float
+world.flight.nearestPlanet(to: p) -> Flight.Planet?
+world.flight.forces(on: plane)                                 // .gravity .drag .lift .thrust .total, in newtons, for arrows
+
+// Where a thrown thing will go, without touching the world
+var query = PathQuery(position: Vec2(0, 1), velocity: Vec2(15, 15))
+query.mass = world.mass(ball)                                  // only matters with drag
+query.dragArea = world.flight.dragArea(of: ball)
+query.dt = 1 / 60                                              // the dt you step with. Also .duration (5 s), .gravityScale, .stopsAtShapes, .mask
+let path = world.predictPath(query) -> PredictedPath           // .points (each .time .position .velocity), .hit (RayHit?), .apex()
+world.predictPath(query, spin: Flight.Spin(radius: 0.11, rate: 30)) -> PredictedPath   // with spin lift. Optional inertia:
+```
+
+- Set thrust and controls with these calls. Do not work out lift or drag yourself and pass it to `applyForce`: a force that is a whole step old makes light bodies explode.
+- Speeds stop at 1,000 m/s, so keep planets small: a few hundred meters in radius.
+- Spin is limited to an eighth of a turn per substep: 188 rad/s at 1/60 s, 377 rad/s at 1/120 s.
+- A handle whose body does not exist, or whose numbers make no sense, is not valid and does nothing.
+
 ### Queries, events and drawing
 
 ```swift
@@ -304,7 +395,7 @@ Call `Benchmark.run` off the main thread, and time a Release build only.
 
 ## Recipes
 
-Each of these was compiled and run against version 0.1.
+Each of these was compiled and run against version 0.1. Version 0.2 only added to that API.
 
 ### Fixed time step
 
