@@ -13,7 +13,8 @@ Flight. Also covers 0.1.1 and 0.1.2 below, which were never released on their ow
 - `Examples/Flight.swift`: a thrown ball with its predicted path, and a rocket. README and `AGENTS.md` have a Flight section.
 - Nothing was removed or renamed.
 - Checked: In a WebAssembly build of Swift, all 214 test functions pass (the engine's 199, five examples and the benchmark's 10), and so does every line of the Flight section in `AGENTS.md`. Flight also runs in an iPhone app.
-- Not checked: this package with flight in Xcode. The benchmark was not timed again.
+- Checked on a Mac with Xcode 27.3: the same 214 pass with `swift test`, and the SwiftUI sample builds in Release. After that, only `Package.swift` changed, to leave the saved benchmark results out of the build, which had given a warning.
+- Not checked: the benchmark was not timed again with flight in the engine.
 
 ## 0.1.2, 2026-12-31
 

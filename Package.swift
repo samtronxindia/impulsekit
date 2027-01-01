@@ -11,7 +11,7 @@ let package = Package(
     ],
     targets: [
         .target(name: "ImpulseKit"),
-        .target(name: "ImpulseKitBenchmarks", dependencies: ["ImpulseKit"], path: "Benchmarks", exclude: ["README.md"]),
+        .target(name: "ImpulseKitBenchmarks", dependencies: ["ImpulseKit"], path: "Benchmarks", exclude: ["README.md", "Results"]),
         .testTarget(name: "ImpulseKitTests", dependencies: ["ImpulseKit"]),
         .testTarget(name: "ImpulseKitBenchmarksTests", dependencies: ["ImpulseKit", "ImpulseKitBenchmarks"]),
         // Small scenes to copy from. Each one is also a test, so they keep working.
