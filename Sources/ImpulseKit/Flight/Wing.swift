@@ -51,7 +51,7 @@ extension Flight {
 
     /// A wing's handle. Safe to keep: once the wing or its body is gone, setters do nothing and
     /// getters return zero.
-    public struct WingID: Hashable, Sendable { let serial: UInt32 }
+    public struct WingID: Hashable, Codable, Sendable { let serial: UInt32 }
 
     /// What a wing did in the last substep.
     public struct WingState: Sendable, Equatable {
@@ -122,7 +122,7 @@ extension Flight {
 /// All wings and propellers of a world.
 struct WingStore: FlightPart {
     struct Entry {
-        let id: Flight.WingID
+        var id: Flight.WingID
         var body: BodyID
         var wing: Flight.Wing
         /// The chord's direction in the body's frame.
@@ -135,7 +135,7 @@ struct WingStore: FlightPart {
     var entries: [Entry] = []
     var propellers: [PropellerEntry] = []
     /// Handles count up and are never reused, so a stale one matches nothing. 0 means none.
-    private var lastSerial: UInt32 = 0
+    var lastSerial: UInt32 = 0
 
     var isEmpty: Bool { entries.isEmpty && propellers.isEmpty }
 

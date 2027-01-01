@@ -8,6 +8,7 @@ Small scenes to copy from. Each file builds its world in a function and then che
 | [`Bridge.swift`](Bridge.swift) | A ready-made bridge, its joints, and the force in a joint |
 | [`Car.swift`](Car.swift) | A ready-made car, driving and braking |
 | [`Flight.swift`](Flight.swift) | Air drag, a predicted path for aiming, a rocket engine and its fuel |
+| [`SaveAndRestore.swift`](SaveAndRestore.swift) | A save file in the middle of the action, and a rewind button |
 
 To run only these, use `swift test --filter ImpulseKitExamples`. In Xcode, Command-U runs them with the engine's tests.
 

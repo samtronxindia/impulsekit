@@ -26,6 +26,7 @@ public final class Flight {
             if air.density != oldValue.density || (air.wind - wakeWind).length > 0.1 { wakeWind = air.wind; world?.wakeAll() }
         }
     }
+    /// The wind that last woke the bodies.
     private var wakeWind = Vec2.zero
 
     /// Planets pull on every dynamic body, on top of `world.gravity`. For a world that is all
@@ -151,5 +152,18 @@ extension World {
         guard isValid(id) else { return nil }
         let b = bodies.ptr + Int(id.index)
         return b.pointee.type == .dynamic && b.pointee.isAwake ? b : nil
+    }
+}
+
+extension Flight {
+    /// Before the world's bodies, because setting the air or the planets may wake those.
+    func save(_ c: SaveCoder) {
+        var a = air, woken = wakeWind, p = planets
+        c.value(&a); c.value(&woken); c.list(&p, blank: Planet(radius: 1))
+        if c.isReading { air = a; wakeWind = woken; planets = p }
+        c.value(&groundLevel)
+        c.list(&drag.entries, blank: .blank)
+        c.list(&wings.entries, blank: .blank); c.list(&wings.propellers, blank: .blank); c.value(&wings.lastSerial)
+        c.list(&thrusters.entries, blank: .blank); c.value(&thrusters.lastSerial)
     }
 }

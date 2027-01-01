@@ -2,7 +2,7 @@
 // overlapping neighbors would fight their joints.
 
 /// A chain of capsules.
-public struct Rope: Sendable {
+public struct Rope: Codable, Sendable {
     /// From the `from` end to the `to` end.
     public var bodies: [BodyID] = []
     /// One hinge between each two links, plus one for each anchored end.
@@ -10,12 +10,12 @@ public struct Rope: Sendable {
 }
 
 /// Planks hinged end to end between two points on the ground.
-public struct Bridge: Sendable {
+public struct Bridge: Codable, Sendable {
     public var planks: [BodyID] = []
     public var joints: [JointID] = []
 }
 
-public struct Ragdoll: Sendable {
+public struct Ragdoll: Codable, Sendable {
     public var head: BodyID
     public var torso: BodyID
     /// Upper then lower; left then right.
@@ -25,7 +25,7 @@ public struct Ragdoll: Sendable {
     public var bodies: [BodyID] { [head, torso] + arms + legs }
 }
 
-public struct Car: Sendable {
+public struct Car: Codable, Sendable {
     public var chassis: BodyID
     /// Rear, then front.
     public var wheels: [BodyID] = []

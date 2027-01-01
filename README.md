@@ -12,9 +12,10 @@ A 2D physics engine for iPhone, iPad and Mac, written in pure Swift with no depe
 - **Joints and springs**: hinge, rod, spring, string, weld, slider, wheel and drag, plus ready-made ropes, bridges, ragdolls and cars.
 - **A particle liquid** that pushes on the bodies and is pushed back, so things float.
 - **Flight**: air and wind, drag, spinning balls, wings that stall, propellers, rocket engines with fuel, small planets and orbits, and a path predictor for aiming.
+- **Save and restore**: a snapshot of the whole world, for save files, undo and rewind. A restored world goes on exactly as the first one did.
 - **A step recorder** (`StepTrace`) that lets an app show what the solver did, phase by phase.
 
-Version 0.2.0 adds flight. The API can still change before 1.0.
+Version 0.2.0 adds flight, and saving and restoring a world. The API can still change before 1.0.
 
 ## Add it to your app
 
@@ -75,7 +76,7 @@ This takes one step per displayed frame, which is right at 60 Hz. For other refr
 
 ## Examples
 
-[`Examples`](Examples) has small scenes to copy from: a stack of boxes, a bridge with a load on it, a car that drives and brakes, and a thrown ball and a rocket. Each one is also a test, so it is run with the others and keeps working.
+[`Examples`](Examples) has small scenes to copy from: a stack of boxes, a bridge with a load on it, a car that drives and brakes, a thrown ball and a rocket, and a saved game with a rewind button. Each one is also a test, so it is run with the others and keeps working.
 
 ## A sample app
 
@@ -112,6 +113,7 @@ or in Xcode under DerivedData/<project>/SourcePackages/checkouts/impulsekit/AGEN
 - **Water**: `world.fluid.fill(AABB(lower: Vec2(0, 0), upper: Vec2(4, 2)))`, or `world.fluid.addParticle(at:)`.
 - **Flight**: everything is on `world.flight`, and off until used. See [Flight](#flight).
 - **Events**: after a step, `world.contactEvents` lists touches, separations and hard hits, for sounds and scores.
+- **Save and restore**: `let saved = world.snapshot()`, and later `world.restore(saved)`. For a file, write `saved.bytes` and read them with `WorldSnapshot(bytes:)`, which gives nil when they are damaged or from another format of the engine. Ids are `Codable`: save the ones your game keeps. Open only files that your own app wrote.
 - **Threads**: use a world from one thread at a time. It spreads its own work over the cores.
 
 ## Flight
@@ -193,6 +195,7 @@ Good to know:
 | `Flight/Wing.swift`, `Airfoil.swift`, `Propeller.swift` | Lifting surfaces, the lift curve through the stall and beyond, control surfaces, propellers |
 | `Flight/Thruster.swift`, `Orbit.swift`, `Planet.swift` | Rocket engines, fuel, gravity toward a point, and the math of orbits |
 | `Flight/Prediction.swift` | Where a thrown thing will go |
+| `Save/` | Snapshots: one list of fields per struct, which both writes and reads |
 | `Core/` | Vectors, rotations, raw buffers, the parallel loop |
 
 ## Tests
@@ -206,7 +209,7 @@ The tests check the physics against theory where there is a formula for it, with
 - This source has been built with Xcode and runs inside a game on an iPhone.
 - The engine of 0.1.0: all 128 engine tests pass in Xcode 27.3 on a Mac with Apple silicon, with Swift 6.4 (December 30, 2026). That is 111 test functions, some of them run with several inputs.
 - The package of December 31, 2026, before flight: all 124 test functions pass with `swift test` on the same Mac.
-- Version 0.2.0: In a WebAssembly build of Swift, all 214 test functions pass (the engine's 199, five examples and the benchmark's 10), and so does every line of the Flight section in `AGENTS.md`. Flight has run in an iPhone app, built with Xcode. All 214 also pass with `swift test` on a Mac with Xcode 27.3 (January 1, 2027), and the SwiftUI sample builds there in Release.
+- Version 0.2.0: in a WebAssembly build of Swift, all 225 test functions pass (the engine's 208, seven examples and the benchmark's 10). Before saving was added, the 214 tests of that time also passed with `swift test` on a Mac with Xcode 27.3 (January 1, 2027), and the SwiftUI sample built there in Release. Flight has run in an iPhone app. Saving has not yet been run in Xcode or on an iPhone.
 - The code in `AGENTS.md` compiles and passes in a WebAssembly build of Swift 6.4. It has not yet been run in Xcode.
 - The SwiftUI sample builds with Xcode 27.3 and runs on an iPhone 15 Pro Max. Dragging, dropping shapes and its step-rate switch have only been tried in a browser stand-in for SwiftUI.
 - Speed has been measured on one device, an iPhone 15 Pro Max, before flight was added. It has not been measured on an iPad or a Mac.
@@ -221,7 +224,7 @@ The tests check the physics against theory where there is a formula for it, with
 - Continuous collision is always on against fixed bodies. Between two moving bodies it needs `isBullet`.
 - Balls roll forever unless you give them damping. Fast bodies can skip thin sensors.
 - Flight is 2D, so a plane pitches but does not bank or turn. Wings have no ground effect, and a tail does not feel the wing ahead of it.
-- The engine cannot save a world and restore it yet.
+- A new version of the engine may not open worlds saved by an older one. The change log will say so. Keep scores and progress outside the snapshot.
 - The liquid is made to look right and to float things correctly. It is not a laboratory simulation of water.
 - Results repeat exactly on the same build and kind of device. A different processor or compiler may round differently.
 

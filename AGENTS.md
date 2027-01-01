@@ -342,6 +342,23 @@ world.forEachContact { contact in }      // .shapeA .shapeB .bodyA .bodyB .manif
 world.forEachTreeBox { box, depth, isLeaf in }
 ```
 
+### Save and restore
+
+```swift
+let saved = world.snapshot()                 // WorldSnapshot: everything about the world at this moment
+world.restore(saved)                         // in the same world or another one. It then goes on exactly as it did
+
+let file = saved.bytes                       // [UInt8], for a file: Data(saved.bytes)
+if let read = WorldSnapshot(bytes: file) { world.restore(read) }   // also takes Data. nil: damaged, or another format of the engine
+saved == world.snapshot()                    // equal when the two worlds are the same, bit for bit
+```
+
+- `BodyID`, `ShapeID`, `JointID`, `Flight.WingID`, `Flight.PropellerID`, `Flight.ThrusterID`, `Rope`, `Bridge`, `Ragdoll` and `Car` are `Codable`. Save the ones your game keeps, next to the bytes: they are valid in the restored world.
+- After a restore, forget the ids of things you added after the snapshot was taken. New things may get the same ids.
+- Settings such as `gravity`, `substeps` and `world.flight.air` are saved too. `world.multithreaded` and `world.stats` are not.
+- For undo or rewind, keep an array of snapshots. Ten a second are enough for most games. They are not small: a few hundred kilobytes for a few hundred bodies.
+- Always handle nil by starting the level afresh, and keep scores and progress outside the snapshot, because an update of the engine may not read old bytes. Open only files that your own app wrote.
+
 ### Step recorder
 
 ```swift

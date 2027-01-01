@@ -33,7 +33,7 @@ extension Flight {
 
     /// Handle to a thruster. After the thruster or its body is removed, setters do nothing and
     /// getters give zero.
-    public struct ThrusterID: Hashable, Sendable { let serial: UInt32 }
+    public struct ThrusterID: Hashable, Codable, Sendable { let serial: UInt32 }
 
     // MARK: Thrusters
 

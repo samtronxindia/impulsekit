@@ -61,7 +61,7 @@ struct FluidWalls {
     }
 
     /// What the last step taught about a body.
-    private struct Memory {
+    struct Memory {
         var generation: UInt32 = .max
         /// The liquid's push, smoothed over time.
         var force: Vec2 = .zero
@@ -537,3 +537,16 @@ struct FluidWalls {
     }
 }
 
+extension FluidWalls.Memory: Saved {
+    mutating func save(_ c: SaveCoder) {
+        c.value(&generation); c.value(&force); c.value(&asleepForce); c.value(&linear); c.value(&expected)
+        c.value(&tolerance); c.value(&wetness); c.value(&step)
+    }
+}
+
+extension FluidWalls: Saved {
+    /// What one step leaves for the next. The rest is found again in every step.
+    mutating func save(_ c: SaveCoder) {
+        c.value(&stepCount); c.list(memory, blank: Memory()); c.value(&touchesMovingBody)
+    }
+}

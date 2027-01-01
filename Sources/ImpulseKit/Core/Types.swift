@@ -1,7 +1,8 @@
 /// Handles stay safe after deletion: a stale one no longer matches its slot's generation.
-public struct BodyID: Hashable, Sendable { let index: Int32; let generation: UInt32 }
-public struct ShapeID: Hashable, Sendable { let index: Int32; let generation: UInt32 }
-public struct JointID: Hashable, Sendable { let index: Int32; let generation: UInt32 }
+/// Codable, so that a game can save them next to a `WorldSnapshot`.
+public struct BodyID: Hashable, Codable, Sendable { let index: Int32; let generation: UInt32 }
+public struct ShapeID: Hashable, Codable, Sendable { let index: Int32; let generation: UInt32 }
+public struct JointID: Hashable, Codable, Sendable { let index: Int32; let generation: UInt32 }
 
 public enum BodyType: UInt8, Sendable {
     /// Never moves; infinite mass.

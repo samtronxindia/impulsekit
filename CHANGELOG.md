@@ -4,17 +4,18 @@ Newest first.
 
 ## 0.2.0, 2027-01-01
 
-Flight. Also covers 0.1.1 and 0.1.2 below, which were never released on their own.
+Flight, and saving a world. Also covers 0.1.1 and 0.1.2 below, which were never released on their own.
 
 - `world.flight`: air and wind, drag, the lift of a spinning ball, wings with stall and control surfaces, propellers, rocket engines with gimbal and fuel, planets with gravity toward a point, and orbits. Off until used: a world that does not fly steps as before.
 - `world.predictPath`: where a thrown body will go, with drag and spin, for aiming lines.
+- `world.snapshot()` and `world.restore(_:)`: the whole state of a world, for undo, rewind and, with `snapshot.bytes`, save files. A restored world goes on exactly as the first one did. This is saved format 1.
+- Ids, and the ready-made `Rope`, `Bridge`, `Ragdoll` and `Car`, are `Codable`.
 - `airDragged`, the drag formula that bodies and predictions share, is public.
 - The parallel loop compiles without a warning under complete concurrency checking.
-- `Examples/Flight.swift`: a thrown ball with its predicted path, and a rocket. README and `AGENTS.md` have a Flight section.
+- `Examples/Flight.swift`: a thrown ball with its predicted path, and a rocket. `Examples/SaveAndRestore.swift`: a save file and a rewind button. README and `AGENTS.md` cover both.
 - Nothing was removed or renamed.
-- Checked: In a WebAssembly build of Swift, all 214 test functions pass (the engine's 199, five examples and the benchmark's 10), and so does every line of the Flight section in `AGENTS.md`. Flight also runs in an iPhone app.
-- Checked on a Mac with Xcode 27.3: the same 214 pass with `swift test`, and the SwiftUI sample builds in Release. After that, only `Package.swift` changed, to leave the saved benchmark results out of the build, which had given a warning.
-- Not checked: the benchmark was not timed again with flight in the engine.
+- Checked: in a WebAssembly build of Swift, all 225 test functions pass (the engine's 208, seven examples and the benchmark's 10), and so does the new code in `AGENTS.md`. On a Mac with Xcode 27.3, before saving was added: the 214 tests of that time pass, and the SwiftUI sample builds in Release. Flight runs in an iPhone app.
+- Not checked: saving in Xcode and on an iPhone. The benchmark was not timed again.
 
 ## 0.1.2, 2026-12-31
 

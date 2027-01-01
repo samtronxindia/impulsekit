@@ -29,7 +29,7 @@ final class ContactStore {
     /// why sleeping piles are free.
     let awake = Buffer<Int32>(capacity: 256)
     private let free = Buffer<Int32>()
-    private let pairs = PairSet()
+    private var pairs = PairSet()
 
     var count: Int { all.count - free.count }
 
@@ -168,5 +168,16 @@ final class PairSet {
         slots.initialize(repeating: 0, count: 2 * n)
         for i in 0..<n where old[i] != 0 { slots[find(old[i])] = old[i] }
         old.deallocate()
+    }
+}
+
+extension ContactStore {
+    func save(_ c: SaveCoder) {
+        c.list(all, blank: Contact())
+        c.numbers(awake, blank: 0); c.numbers(free, blank: 0)
+        guard c.isReading else { return }
+        // Only ever asked whether it holds a pair, so it need not look the same inside.
+        pairs = PairSet()
+        for i in 0..<all.count where all[i].shapeA != K.nullIndex { pairs.insert(PairSet.key(all[i].shapeA, all[i].shapeB)) }
     }
 }

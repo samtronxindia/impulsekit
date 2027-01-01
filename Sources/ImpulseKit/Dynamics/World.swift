@@ -7,7 +7,7 @@ public struct ContactInfo: Sendable {
 }
 
 public struct ContactEvent: Sendable {
-    public enum Kind: Sendable { case begin, end, sensorBegin, sensorEnd
+    public enum Kind: UInt8, Sendable { case begin, end, sensorBegin, sensorEnd
         /// Touched faster than `World.hitSpeedThreshold`.
         case hit }
     public var kind: Kind
@@ -57,7 +57,8 @@ public final class World {
             if (gravity - wakeGravity).length > 0.1 { wakeGravity = gravity; wakeAll() }
         }
     }
-    private var wakeGravity = Vec2(0, -9.81)
+    /// The gravity that last woke the bodies.
+    var wakeGravity = Vec2(0, -9.81)
     /// More substeps make stacks and joints stiffer: twice as many, joints four times as stiff. 4 suits 60 Hz.
     public var substeps = 4
     /// Start each solve from the last step's impulses. Turn off to see how much it matters.

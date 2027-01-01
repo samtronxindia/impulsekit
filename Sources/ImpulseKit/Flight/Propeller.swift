@@ -32,7 +32,7 @@ extension Flight {
     }
 
     /// A propeller's handle. Safe to keep after the propeller or its body is gone.
-    public struct PropellerID: Hashable, Sendable { let serial: UInt32 }
+    public struct PropellerID: Hashable, Codable, Sendable { let serial: UInt32 }
 
     /// Fixes a propeller to a body. It stands still until `setThrottle`.
     ///
@@ -74,7 +74,7 @@ extension Flight {
 }
 
 struct PropellerEntry {
-    let id: Flight.PropellerID
+    var id: Flight.PropellerID
     var body: BodyID
     var propeller: Flight.Propeller
     /// Unit vector of the pull, body frame.

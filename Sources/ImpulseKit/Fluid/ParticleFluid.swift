@@ -286,3 +286,19 @@ public final class ParticleFluid {
         swap(&pos, &pos2); swap(&vel, &vel2); swap(&tag, &tag2); swap(&lambda, &lambda2)
     }
 }
+
+extension ParticleFluid {
+    /// What one step leaves for the next. The rest is scratch that every step fills again.
+    func save(_ c: SaveCoder) {
+        c.value(&config); c.value(&isAsleep)
+        c.numbers(pos, blank: .zero); c.numbers(vel, blank: .zero); c.numbers(tag, blank: 0); c.numbers(lambda, blank: 0)
+        // The next step asks which drops flew alone in the last one.
+        c.numbers(neighborCount, blank: 0)
+        c.value(&walls)
+        c.value(&spacing); c.value(&solvedConfig); c.value(&solvedGravity); c.value(&solvedSubstep)
+        c.value(&quietTime); c.value(&calmness); c.value(&stillWalls)
+        guard c.isReading else { return }
+        if vel.count != count || tag.count != count || lambda.count != count { c.fail() }
+        kernel = Kernel(spacing: spacing > 0 ? spacing : 0.1)
+    }
+}

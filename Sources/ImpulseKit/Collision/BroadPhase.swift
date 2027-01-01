@@ -7,7 +7,7 @@
 ///
 /// Queries do not change the tree, so they may be nested or run on several threads.
 final class BroadPhase {
-    private struct Node {
+    struct Node {
         var box: AABB
         /// Next free node, for nodes not in use.
         var parent = K.nullIndex
@@ -326,5 +326,21 @@ extension AABB {
     @inline(__always) fileprivate var isFinite: Bool {
         // Any infinity or NaN makes this sum infinite or NaN.
         (lower.x + lower.y + upper.x + upper.y).isFinite
+    }
+}
+
+extension BroadPhase.Node: Saved {
+    mutating func save(_ c: SaveCoder) {
+        c.value(&box); c.value(&parent); c.value(&child1); c.value(&child2)
+        c.value(&height); c.value(&shape); c.value(&moveSlot)
+    }
+}
+
+extension BroadPhase {
+    /// The tree as it stands. A new one over the same boxes would answer queries in another order.
+    func save(_ c: SaveCoder) {
+        c.list(nodes, blank: Node(box: AABB(lower: .zero, upper: .zero)))
+        c.value(&root); c.value(&freeList)
+        c.numbers(moved, blank: 0)
     }
 }
