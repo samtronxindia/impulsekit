@@ -209,7 +209,7 @@ The tests check the physics against theory where there is a formula for it, with
 - This source has been built with Xcode and runs inside a game on an iPhone.
 - The engine of 0.1.0: all 128 engine tests pass in Xcode 27.3 on a Mac with Apple silicon, with Swift 6.4 (December 30, 2026). That is 111 test functions, some of them run with several inputs.
 - The package of December 31, 2026, before flight: all 124 test functions pass with `swift test` on the same Mac.
-- Version 0.2.0: in a WebAssembly build of Swift, all 225 test functions pass (the engine's 208, seven examples and the benchmark's 10). Before saving was added, the 214 tests of that time also passed with `swift test` on a Mac with Xcode 27.3 (January 1, 2027), and the SwiftUI sample built there in Release. Flight has run in an iPhone app. Saving has not yet been run in Xcode or on an iPhone.
+- Version 0.2.0: all 225 test functions pass (the engine's 208, seven examples and the benchmark's 10), with `swift test` on a Mac with Xcode 27.3 (January 1, 2027) and in a WebAssembly build of Swift. The SwiftUI sample builds in Release. Flight has run in an iPhone app. Saving has not yet been run on an iPhone.
 - The code in `AGENTS.md` compiles and passes in a WebAssembly build of Swift 6.4. It has not yet been run in Xcode.
 - The SwiftUI sample builds with Xcode 27.3 and runs on an iPhone 15 Pro Max. Dragging, dropping shapes and its step-rate switch have only been tried in a browser stand-in for SwiftUI.
 - Speed has been measured on one device, an iPhone 15 Pro Max, before flight was added. It has not been measured on an iPad or a Mac.

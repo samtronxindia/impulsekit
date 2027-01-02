@@ -14,8 +14,8 @@ Flight, and saving a world. Also covers 0.1.1 and 0.1.2 below, which were never 
 - The parallel loop compiles without a warning under complete concurrency checking.
 - `Examples/Flight.swift`: a thrown ball with its predicted path, and a rocket. `Examples/SaveAndRestore.swift`: a save file and a rewind button. README and `AGENTS.md` cover both.
 - Nothing was removed or renamed.
-- Checked: in a WebAssembly build of Swift, all 225 test functions pass (the engine's 208, seven examples and the benchmark's 10), and so does the new code in `AGENTS.md`. On a Mac with Xcode 27.3, before saving was added: the 214 tests of that time pass, and the SwiftUI sample builds in Release. Flight runs in an iPhone app.
-- Not checked: saving in Xcode and on an iPhone. The benchmark was not timed again.
+- Checked: all 225 test functions pass (the engine's 208, seven examples and the benchmark's 10), with `swift test` on a Mac with Xcode 27.3 and in a WebAssembly build of Swift. The SwiftUI sample builds in Release. Flight runs in an iPhone app.
+- Not checked: saving on an iPhone. The benchmark was not timed again.
 
 ## 0.1.2, 2026-12-31
 
